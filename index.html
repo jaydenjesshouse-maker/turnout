@@ -579,6 +579,45 @@ details.more>*:last-child{margin-bottom:14px}
 .daychips button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .daychips i{position:absolute;top:4px;right:6px;width:6px;height:6px;border-radius:50%;background:#6B8F5E}
 .fld input[type=date]{-webkit-appearance:none;appearance:none}
+/* 2.3 builder: slot list and picker */
+.slots{margin-top:14px;border-top:1px solid var(--line)}
+.sr{display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:left;background:none;color:inherit}
+.sr .sth{width:52px;height:52px;border-radius:14px;object-fit:contain;background:var(--plinth);flex:none;padding:3px}
+.sr span.sth.em{display:flex;align-items:center;justify-content:center;background:none;border:1.5px dashed var(--line2);color:var(--ash)}
+.sth2{position:relative;width:60px;height:52px;flex:none}.sth2 img{position:absolute;width:42px;height:42px;border-radius:12px;object-fit:contain;background:var(--plinth);border:2px solid var(--cream)}
+.sth2 img:first-child{left:0;top:0}.sth2 img:nth-child(2){left:18px;top:10px}
+.stx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.stx b{font-size:16px;font-weight:600;line-height:1.25}.stx .mut{color:var(--ash);font-weight:500}
+.sr>.ic{color:var(--ash);flex:none}
+#picker{position:fixed;inset:0;z-index:95;pointer-events:none}
+#picker.open{pointer-events:auto}
+.pk-scrim{position:absolute;inset:0;background:rgba(14,14,18,.38);opacity:0;transition:opacity .22s}
+#picker.open .pk-scrim{opacity:1}
+.pk{position:absolute;left:0;right:0;bottom:0;max-height:86%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--cream);border-radius:28px 28px 0 0;padding:10px 20px calc(24px + var(--sb));transform:translate3d(0,100%,0);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:1}
+#picker.open .pk{transform:translate3d(0,0,0)}
+.pkdone{font-weight:700;font-size:16px;background:var(--ink);color:var(--cream);border-radius:99px;padding:9px 18px}
+.pks{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--paper);border-radius:14px;padding:0 12px;color:var(--ash)}
+.pks input{flex:1;height:46px;border:0;background:none;font-size:16px;color:var(--ink);outline:none;-webkit-appearance:none}
+.tch{display:flex;gap:6px;overflow-x:auto;margin:10px -20px 0;padding:0 20px 2px;scrollbar-width:none}.tch::-webkit-scrollbar{display:none}
+.tch button{flex:none;border:1.5px solid var(--line);border-radius:99px;padding:7px 13px;font-size:14px;font-weight:600;background:var(--cream);white-space:nowrap}
+.tch button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.pg3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin-top:12px}
+.pt{position:relative;display:flex;flex-direction:column;gap:5px;text-align:left;background:none;padding:0;color:inherit}
+.pt img{width:100%;aspect-ratio:1;border-radius:16px;object-fit:contain;background:var(--plinth);padding:6px}
+.pt>span{font-size:13px;font-weight:600;line-height:1.2}
+.pt.on img,.pt.on .pnone{box-shadow:0 0 0 2.5px var(--ink)}
+.pt.dim img{opacity:.55}.pt em{position:absolute;left:6px;top:6px;font-style:normal;font-size:10px;font-weight:700;background:var(--cream);border-radius:99px;padding:2px 6px}
+.pt em.bt{background:var(--ink);color:var(--cream)}
+.pt .pnone{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:16px;border:1.5px dashed var(--line2);font-weight:700;color:var(--ash)}
+.pt.on .pnone{color:var(--ink);border-color:transparent}
+.bd{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--cream);font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:1}
+.ord{margin-top:10px;background:var(--paper);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.ord>div{display:grid;grid-template-columns:22px 40px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center}
+.ord .n{grid-row:1/3;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--cream);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ord img{grid-row:1/3;width:40px;height:40px;border-radius:10px;object-fit:contain;background:var(--plinth)}
+.ord b{font-size:14px;line-height:1.2}.ord .u{font-size:12px;color:var(--ash)}
+.ord .sw{align-self:flex-start;display:flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;background:none}
+.pk{height:86%}
+.pt .pnone{width:100%}
 
 </style>
 </head>
@@ -1000,7 +1039,7 @@ var Engine = (function () {
   var geomMem = {}, imgMem = {}, outMem = {};
   /* finished flat-lays are kept on the phone, so swiping never waits twice */
   var FV = 1; try { FV = +(localStorage.getItem('turnout-flatv') || 1); } catch (e) {}
-  var EV = 'e4';   // bump when the drawing changes, so old saved flat-lays aren't reused
+  var EV = 'e5';   // bump when the drawing changes, so old saved flat-lays aren't reused
   function ckey(k) { return '/flat/' + EV + '.' + FV + '/' + encodeURIComponent(k); }
   function cacheGet(k) {
     try { if (!window.caches) return Promise.resolve(null); } catch (x) { return Promise.resolve(null); }
@@ -1126,6 +1165,8 @@ var Engine = (function () {
       var DPR = 2, PX = (h * DPR) / totalCm;            // pixels per cm
       var SCX = {};
       var scaleOf = function (s) { if (s === 'hat') return 24 * PX / G.hat.g.bw; return SCX[s] || (s === 'shoes' ? (lenOf(parts.shoes) * PX) : (lenOf(parts[s]) * PX)) / G[s].g.len; };   // a beanie is about 24 cm across
+      var teeUnder = parts.shirt && parts.top && parts.shirt.kind === 'tee', shY = teeUnder ? 0.9 : 2;
+      if (teeUnder) SCX.shirt = ((topLen + 3.5) * PX) / G.shirt.g.len;   // a tee under a jumper: a little longer, so its hem shows below
       // layers keep their real size, so the same cardigan is the same length whatever is under it;
       // anything underneath that would stick out is trimmed to the layer's outline instead
       var widest = 0; keys.forEach(function (s) { widest = Math.max(widest, G[s].g.bw * scaleOf(s) * (s === 'over' || s === 'coat' ? 1.2 : 1)); });   // layers can grow a little to reach the trousers
@@ -1229,13 +1270,24 @@ var Engine = (function () {
         kmx.fillStyle = '#000'; kmx.fillRect(hl + 2 * DPR, hy, hr - hl - 4 * DPR, ch - hy);
         var sc0 = document.createElement('canvas'); sc0.width = cw; sc0.height = ch; var scx0 = sc0.getContext('2d'); scx0.imageSmoothingQuality = 'high';
         var sg1 = G.shirt.g, ss1 = scaleOf('shirt'), si1 = G.shirt.im;
-        scx0.drawImage(si1, cx - sg1.cx * ss1, (top0 - 2 * PX) - sg1.top * ss1, si1.naturalWidth * ss1, si1.naturalHeight * ss1);
+        scx0.drawImage(si1, cx - sg1.cx * ss1, (top0 - shY * PX) - sg1.top * ss1, si1.naturalWidth * ss1, si1.naturalHeight * ss1);
         scx0.globalCompositeOperation = 'destination-in'; scx0.drawImage(km, 0, 0);
         x.save(); x.shadowColor = 'rgba(40,32,24,.26)'; x.shadowBlur = 16 * DPR; x.shadowOffsetY = 6 * DPR; x.drawImage(sc0, 0, 0); x.restore();
         free(km, sc0);
       }
       draw(parts.top ? 'top' : 'shirt', top0, true);
-      if (parts.shirt && parts.top) {   // the collar sits over the jumper's neckline, the way it does when you wear it
+      if (teeUnder) {   // a tee shows as a sliver at the neckline: only where the jumper's neck leaves a gap
+        var tg = G.shirt.g, tsc = scaleOf('shirt'), tim = G.shirt.im, kg2 = G.top.g, ksc2 = scaleOf('top'), kim2 = G.top.im;
+        var tc = document.createElement('canvas'); tc.width = cw; tc.height = ch; var tcx = tc.getContext('2d'); tcx.imageSmoothingQuality = 'high';
+        tcx.drawImage(tim, cx - tg.cx * tsc, (top0 - shY * PX) - tg.top * tsc, tim.naturalWidth * tsc, tim.naturalHeight * tsc);
+        tcx.globalCompositeOperation = 'destination-in';
+        tcx.save(); tcx.translate(cx, top0 + 1 * PX); tcx.scale(1, (5 * PX) / (kg2.bw * ksc2 * 0.13)); tcx.beginPath(); tcx.arc(0, 0, kg2.bw * ksc2 * 0.13, 0, Math.PI * 2); tcx.fill(); tcx.restore();
+        tcx.globalCompositeOperation = 'destination-out';
+        tcx.drawImage(kim2, cx - kg2.cx * ksc2, top0 - kg2.top * ksc2, kim2.naturalWidth * ksc2, kim2.naturalHeight * ksc2);
+        x.save(); x.globalCompositeOperation = 'destination-over'; x.drawImage(tc, 0, 0); x.restore();
+        free(tc);
+      }
+      else if (parts.shirt && parts.top) {   // the collar sits over the jumper's neckline, the way it does when you wear it
         var sgc = G.shirt.g, ssc2 = scaleOf('shirt'), sim2 = G.shirt.im, sdx = cx - sgc.cx * ssc2, sdy = (top0 - 2 * PX) - sgc.top * ssc2;
         var cr = document.createElement('canvas'); cr.width = cw; cr.height = ch; var crx = cr.getContext('2d'); crx.imageSmoothingQuality = 'high';
         crx.drawImage(sim2, sdx, sdy, sim2.naturalWidth * ssc2, sim2.naturalHeight * ssc2);
@@ -1698,7 +1750,7 @@ var Engine = (function () {
 
   /* ============ screens ============ */
   var tab = 'today', selMode = false, logMode = false, sel = [], wFilter = 'all', wSub = 'all', WLIST = [];
-  var SUBPL = { jumper: 'Jumpers', sweatshirt: 'Sweatshirts', hoodie: 'Hoodies', quarterzip: 'Quarter zips', cardigan: 'Cardigans', tee: 'T-shirts', polo: 'Polos', henley: 'Henleys', football: 'Football shirts', shirt: 'Shirts', overshirt: 'Overshirts', shacket: 'Shackets', jacket: 'Jackets', coat: 'Coats', chinos: 'Chinos', trousers: 'Trousers', jeans: 'Jeans', joggers: 'Joggers', shorts: 'Shorts', trainers: 'Trainers', shoes: 'Shoes', boots: 'Boots' };
+  var SUBPL = { jumper: 'Jumpers', sweatshirt: 'Sweatshirts', hoodie: 'Hoodies', quarterzip: 'Quarter zips', cardigan: 'Cardigans', tee: 'T-shirts', polo: 'Polos', henley: 'Henleys', football: 'Football shirts', shirt: 'Shirts', overshirt: 'Overshirts', shacket: 'Shackets', jacket: 'Jackets', coat: 'Coats', chinos: 'Chinos', trousers: 'Trousers', jeans: 'Jeans', joggers: 'Joggers', shorts: 'Shorts', trainers: 'Trainers', shoes: 'Shoes', boots: 'Boots', beanie: 'Beanies' };
   function subOf(i) {   // pieces from before types existed: read the type from the name
     if (i.sub) return i.sub;
     var n = (i.name || '').toLowerCase(), g = [[/quarter|1\/4|half.?zip/, 'quarterzip'], [/hood/, 'hoodie'], [/sweat/, 'sweatshirt'], [/cardi/, 'cardigan'], [/polo/, 'polo'], [/henley/, 'henley'], [/football|shirt.*(home|away)/, 'football'], [/t-?shirt|\btee\b/, 'tee'], [/shacket/, 'shacket'], [/overshirt/, 'overshirt'], [/jacket/, 'jacket'], [/coat|parka|mac\b/, 'coat'], [/chino/, 'chinos'], [/jean|denim/, 'jeans'], [/jogger/, 'joggers'], [/short/, 'shorts'], [/trainer|sneaker/, 'trainers'], [/boot/, 'boots'], [/shirt/, 'shirt']].filter(function (x) { return x[0].test(n); })[0];
@@ -2752,7 +2804,7 @@ var Engine = (function () {
     if (S.settings.fit2) return false;
     S.settings.fit2 = true; if (+S.settings.trousers === 104) S.settings.trousers = 98; return true;
   }
-  var SCRIPT_WANT = '1.9.11';
+  var SCRIPT_WANT = '2.3';
   function scriptCheck() {
     var el = $('#scriptv'); if (!el) return;
     api('ping').then(function (r) {
@@ -2763,9 +2815,10 @@ var Engine = (function () {
       else el.innerHTML = '<b>Your Apps Script is ' + esc((r && r.v) || 'an older version') + '.</b> Paste the new Code.gs and deploy a new version.';
     });
   }
-  var VERSION = '2.2';
+  var VERSION = '2.3';
   var WHATS_NEW = [
     ['Your full wardrobe', '84 pieces sorted and cut out in one go: jackets, overshirts, quarter zips, hoodies, tees, football shirts, shirts, shorts, joggers and trainers.'],
+    ['A new outfit builder', 'Each piece is a row with its name. Tap one to search, filter by type and pick, with names under every photo. Tees can go under jumpers, hats have their own slot, and Layers takes one or two, in the order you choose.'],
     ['Log a missed day', 'Tap + in Log and pick the day: yesterday, the day before or any date. Today also reminds you if yesterday’s missing.'],
     ['Beanies', 'Hats now have their own type. On cold, casual days Turnout adds your beanie to the look.'],
     ['Hoodies to scale', 'Hoodies were drawn too small because the hood counted towards their length. Fixed.'],
@@ -3130,6 +3183,8 @@ var Engine = (function () {
   function planIt(dateKey, o) { S.myplan[dateKey] = outfitOf(o); save(); send('plan', { date: dateKey, outfit: S.myplan[dateKey] }); buzz(); }
 
   I.down = '<path d="M6 9l6 6 6-6"/>';
+  I.chev = '<path d="M9 6l6 6-6 6"/>';
+  I.search = '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>';
   I.bell = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>';
   /* ============ 1.9: outfit rails, adding in three steps, the Shop tab ============ */
   var TYPES = [
@@ -3222,7 +3277,7 @@ var Engine = (function () {
   }
   function studioUpdate(scroll) {
     var o = curO(), t = $('#dmT'); if (t) t.textContent = title(o);
-    railsDraw(scroll);
+    railsDraw();
     var stg = $('#stg'); if (!stg) return;
     var h = WIDE() ? Math.max(420, Math.min(820, Math.round(window.innerHeight * 0.66))) : Math.max(260, Math.min(420, Math.round(window.innerHeight * 0.46))); stg.style.height = (h + 16) + 'px';
     var img = $('img.fit', stg); img.style.opacity = 0.35;
@@ -3231,21 +3286,107 @@ var Engine = (function () {
     }).catch(function () { img.style.opacity = 1; });
     $$('[data-act="drate"]').forEach(function (b) { b.classList.toggle('on', S.ratings[Brain.core(o)] === b.dataset.v); });
   }
-  function railsDraw(scroll) {
+  /* ---- 2.3: the builder is a list of slots; each opens a picker you can search and narrow ---- */
+  var SLOTDEF = [
+    ['top', 'Top', function (i) { return i.kind === 'knit' || i.kind === 'tee' || i.kind === 'shirt'; }],
+    ['under', 'Under', function (i) { return (i.kind === 'tee' && i.sub !== 'football' && i.sub !== 'polo') || i.kind === 'shirt'; }],
+    ['layers', 'Layers', function (i) { return i.kind === 'overshirt' || i.kind === 'coat'; }],
+    ['bottom', 'Bottoms', function (i) { return i.kind === 'trousers'; }],
+    ['shoes', 'Shoes', function (i) { return i.kind === 'shoes'; }],
+    ['hat', 'Hat', function (i) { return i.kind === 'accessory'; }]
+  ];
+  function slotDef(k) { return SLOTDEF.filter(function (d) { return d[0] === k; })[0]; }
+  function slotPool(k) { var d = slotDef(k); return ITEMS.filter(function (i) { return !i.maybe && !i.archived && !i.ghost && d[2](i); }); }
+  function pieceLabel(it) { if (!it) return ''; var c = String(it.colour || '').split(/[ ,]/)[0].toLowerCase(); var n = it.name || NAMES[it.sub] || ''; if (!c || n.toLowerCase().indexOf(c) >= 0) return n; var w0 = n.split(' ')[0]; return it.colour + ' ' + (/^(plain|ribbed|textured|waffle|jersey|chino|denim|crew|cord|knitted|knit|brushed|flannel|fleece|sherpa|borg|suede|leather|cotton|logo|contrast|zip|washed|quilted|raglan|twill|canvas|hooded|embroidered|striped|swoosh|track|drawstring|herringbone|collared|ribbed|soft|textured|joggers|shorts|hoodie|jumper|tee|t-shirt|trainers|overshirt|jacket|shirt|trousers|polo)$/i.test(w0) ? n.charAt(0).toLowerCase() + n.slice(1) : n); }
+  function layersOf(o) { return o.over && o.coat ? [o.over, o.coat] : [o.over || o.coat].filter(Boolean); }
+  function setLayers(o, L) {
+    delete o.over; delete o.coat;
+    if (L.length === 1) { var it = W[L[0]]; o[it && it.kind === 'coat' ? 'coat' : 'over'] = L[0]; }
+    else if (L.length === 2) { o.over = L[0]; o.coat = L[1]; }   // 1 is worn open, 2 goes on top (alongside, in the picture)
+    return o;
+  }
+  function underOk(o) { var t = W[o.top]; return !!(t && t.kind === 'knit'); }
+  function slotVal(o, k) {
+    if (k === 'top') return o.top || o.shirt;
+    if (k === 'under') return o.top ? o.shirt : '';
+    if (k === 'layers') return layersOf(o);
+    return o[k];
+  }
+  function railsDraw() {
     var el = $('#rails'); if (!el) return; var o = curO();
-    el.innerHTML = RAILS.filter(function (r) { return railItems(r[0]).length || o[r[0]] || railBuys(r[0]).length; }).map(function (r) {
-      var s = r[0], items = railItems(s), buys = railBuys(s), sel = o[s] || '';
-      var noneOk = s === 'top' ? !!o.shirt : s === 'shirt' ? !!o.top : s !== 'bottom';
-      var cur = sel && W[sel];
-      var right = s === 'over' ? '<button class="lsw' + (o.over ? ' on' : '') + '" data-act="layersw" aria-pressed="' + (!!o.over) + '"><span>' + (o.over ? 'Layer on' : 'Layer off') + '</span><i></i></button>'
-        : '<span class="rn">' + (cur ? esc(cur.colour + ' ' + (cur.sub && cur.sub !== cur.kind ? typeName(cur.sub) : cur.name).toLowerCase()) : 'None') + '</span>';
-      return '<div class="rail"><div class="rh"><span class="lab">' + r[1] + '</span>' + right + '</div><div class="rl">' +
-        (noneOk ? '<button class="rt none' + (sel ? '' : ' sel') + '" data-act="rail" data-s="' + s + '" data-id="">None</button>' : '') +
-        items.map(function (it) { return '<button class="rt' + (sel === it.id ? ' sel' : '') + (it.wash || it.dirty ? ' dim' : '') + '" data-act="rail" data-s="' + s + '" data-id="' + it.id + '" aria-label="' + esc(it.colour + ' ' + it.name) + '"><img src="' + esc(tileOf(it)) + '" alt="" loading="lazy">' + (it.wash || it.dirty ? '<span class="wsh">' + ic('wash', 12) + '</span>' : '') + '</button>'; }).join('') +
-        buys.map(function (id) { var g = GH[id]; return '<button class="rt buyt' + (sel === id ? ' sel' : '') + '" data-act="rail" data-s="' + s + '" data-id="' + id + '" aria-label="' + esc(g.name) + ', to buy"><span class="buy">Buy</span><img src="' + esc(g.img) + '" alt=""></button>'; }).join('') +
-        '</div></div>';
-    }).join('');
-    if (scroll) $$('.rl .sel', el).forEach(function (b) { b.parentNode.scrollTo({ left: Math.max(0, b.offsetLeft - 70), behavior: 'smooth' }); });
+    el.innerHTML = '<div class="slots">' + SLOTDEF.filter(function (d) {
+      if (d[0] === 'under') return underOk(o);
+      if (d[0] === 'hat') return slotPool('hat').length || o.hat;
+      return true;
+    }).map(function (d) {
+      var k = d[0], v = slotVal(o, k), th, nm;
+      if (k === 'layers') {
+        th = v.length ? '<span class="sth2">' + v.map(function (id) { return W[id] ? '<img src="' + esc(tileOf(W[id])) + '" alt="">' : ''; }).join('') + '</span>' : '<span class="sth em">' + ic('add', 16) + '</span>';
+        nm = v.length === 2 ? esc(pieceLabel(W[v[0]])) + ', <span class="mut">' + esc(pieceLabel(W[v[1]]).toLowerCase()) + ' on top</span>' : v.length ? esc(pieceLabel(W[v[0]])) : '<span class="mut">Add a layer</span>';
+      } else {
+        var it = v && W[v];
+        th = it ? '<img class="sth" src="' + esc(tileOf(it)) + '" alt="">' : '<span class="sth em">' + ic('add', 16) + '</span>';
+        nm = it ? esc(pieceLabel(it)) + (it.ghost ? ' <span class="mut">· to buy</span>' : '') : '<span class="mut">' + (k === 'under' ? 'Add a tee or shirt' : k === 'hat' ? 'Add a hat' : k === 'shoes' ? 'Add shoes' : 'Choose') + '</span>';
+      }
+      return '<button class="sr" data-act="slot" data-k="' + k + '">' + th + '<span class="stx"><span class="lab">' + d[1] + (k === 'layers' && v.length ? ' · ' + v.length : '') + '</span><b>' + nm + '</b></span>' + ic('chev', 16) + '</button>';
+    }).join('') + '</div>';
+  }
+  var PK = null;
+  function slotOpen(k) {
+    var o = curO(), d = slotDef(k);
+    PK = { k: k, q: '', sub: 'all', L: k === 'layers' ? layersOf(o).slice() : null };
+    var host = $('#picker'); if (!host) { host = document.createElement('div'); host.id = 'picker'; document.body.appendChild(host); }
+    host.innerHTML = '<div class="pk-scrim" data-act="pkclose"></div><div class="pk"><div class="grab"></div>' +
+      '<div class="sh-h"><h2 class="mono" style="margin:0">' + (k === 'under' ? 'Under the ' + esc((W[o.top] && NAMES[W[o.top].sub] || 'jumper').toLowerCase()) : k === 'layers' ? 'Layers' : d[1]) + '</h2>' + (k === 'layers' ? '<button class="pkdone" data-act="pkclose">Done</button>' : '<button class="iconbtn" data-act="pkclose" aria-label="Close">' + ic('close', 20) + '</button>') + '</div>' +
+      (k === 'layers' ? '<div id="pkord"></div>' : '') +
+      '<div class="pks">' + ic('search', 16) + '<input id="pkq" type="search" placeholder="Search, e.g. ' + (k === 'top' ? '“leicester”' : k === 'bottom' ? '“black jeans”' : '“navy”') + '" autocomplete="off"></div>' +
+      '<div class="tch" id="pkch"></div><div class="pg3" id="pkg"></div></div>';
+    requestAnimationFrame(function () { host.classList.add('open'); });
+    $('#pkq').addEventListener('input', function (e) { PK.q = e.target.value; pkDraw(); });
+    pkDraw();
+  }
+  function pkClose() { var h = $('#picker'); if (!h) return; h.classList.remove('open'); setTimeout(function () { if (!h.classList.contains('open')) h.innerHTML = ''; }, 260); PK = null; }
+  function lastWorn() { var m = {}; S.wear.forEach(function (w) { Object.keys(w).forEach(function (s2) { var id = w[s2]; if (typeof id === 'string' && W[id] && (!m[id] || m[id] < w.date)) m[id] = w.date; }); }); return m; }
+  function pkDraw() {
+    if (!PK) return; var k = PK.k, o = curO(), v = slotVal(o, k), sel = k === 'layers' ? PK.L : [v].filter(Boolean);
+    var pool = slotPool(k), lw = lastWorn();
+    var subs = {}; pool.forEach(function (i) { var sb = subOf(i); subs[sb] = (subs[sb] || 0) + 1; });
+    var subKeys = Object.keys(subs).sort(function (a, b) { return subs[b] - subs[a]; });
+    $('#pkch').innerHTML = subKeys.length > 1 ? ['all'].concat(subKeys).map(function (sb) { return '<button data-act="pksub" data-k="' + sb + '" class="' + (PK.sub === sb ? 'on' : '') + '">' + (sb === 'all' ? 'All ' + pool.length : esc(SUBPL[sb] || typeName(sb) + 's') + ' ' + subs[sb]) + '</button>'; }).join('') : '';
+    var q = PK.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var list = pool.filter(function (i) {
+      if (PK.sub !== 'all' && subOf(i) !== PK.sub) return false;
+      var hay = (i.name + ' ' + i.colour + ' ' + (i.brand || '') + ' ' + typeName(i.sub || '') + ' ' + (i.texture || '')).toLowerCase();
+      return q.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).sort(function (a, b) { var sa = sel.indexOf(a.id) >= 0, sb2 = sel.indexOf(b.id) >= 0; if (sa !== sb2) return sa ? -1 : 1; return (lw[b.id] || '').localeCompare(lw[a.id] || ''); });
+    var buys = !q.length && PK.sub === 'all' ? (k === 'layers' ? railBuys('over').concat(railBuys('coat')) : k === 'under' ? [] : railBuys(k === 'top' ? 'top' : k)).filter(function (id) { return GH[id]; }) : [];
+    var noneOk = k !== 'top' && k !== 'bottom';
+    var tile = function (it) {
+      var n = sel.indexOf(it.id);
+      return '<button class="pt' + (n >= 0 ? ' on' : '') + (it.wash || it.dirty ? ' dim' : '') + '" data-act="pkpick" data-id="' + it.id + '">' + (k === 'layers' && n >= 0 ? '<i class="bd">' + (n + 1) + '</i>' : '') + '<img src="' + esc(tileOf(it)) + '" alt="" loading="lazy">' + (it.wash || it.dirty ? '<em>In the wash</em>' : '') + '<span>' + esc(pieceLabel(it)) + '</span></button>';
+    };
+    $('#pkg').innerHTML = (noneOk && !q.length ? '<button class="pt none' + (sel.length ? '' : ' on') + '" data-act="pkpick" data-id=""><span class="pnone">None</span><span>' + (k === 'layers' ? 'No layer' : 'Nothing') + '</span></button>' : '') +
+      (list.length ? list.map(tile).join('') : '<p class="note" style="grid-column:1/-1">Nothing matches “' + esc(PK.q) + '”.</p>') +
+      buys.map(function (id) { var g = GH[id]; return '<button class="pt buy' + (sel.indexOf(id) >= 0 ? ' on' : '') + '" data-act="pkpick" data-id="' + id + '"><em class="bt">To buy</em><img src="' + esc(g.img) + '" alt=""><span>' + esc(g.name) + '</span></button>'; }).join('');
+    if (k === 'layers') {
+      var L = PK.L;
+      $('#pkord').innerHTML = L.length ? '<div class="ord">' + L.map(function (id, n) { var it = W[id] || {}; return '<div><span class="n">' + (n + 1) + '</span><img src="' + esc(tileOf(it)) + '" alt=""><b>' + esc(pieceLabel(it)) + '</b><span class="u">' + (L.length === 1 ? 'worn open' : n ? 'on top' : 'underneath') + '</span></div>'; }).join('') + (L.length === 2 ? '<button class="sw" data-act="pkswap">' + ic('swap', 14) + 'Swap order</button>' : '') + '</div><p class="note" style="margin-top:6px">' + (L.length === 2 ? 'Tap a third and it replaces the one underneath.' : 'Tap another to wear two.') + '</p>' : '<p class="note" style="margin-top:4px">Pick one, or two to wear one over the other.</p>';
+    }
+  }
+  function pkPick(id) {
+    var k = PK.k, o = Object.assign({}, curO());
+    if (k === 'layers') {
+      var L = PK.L, n = L.indexOf(id);
+      if (!id) L.length = 0; else if (n >= 0) L.splice(n, 1); else if (L.length < 2) L.push(id); else L[0] = id;
+      setO(setLayers(o, L)); studioUpdate(false); buzz(); pkDraw(); return;
+    }
+    if (k === 'top') {
+      var it = W[id]; if (!it) return;
+      if (it.kind === 'shirt') { o.shirt = id; delete o.top; }
+      else { if (!o.top) delete o.shirt; o.top = id; if (!underOk(o)) delete o.shirt; }
+    } else if (k === 'under') { if (id) o.shirt = id; else delete o.shirt; }
+    else { if (id) o[k] = id; else delete o[k]; }
+    setO(o); studioUpdate(false); buzz(); pkClose();
   }
   function railPick(s, id) {
     var o = Object.assign({}, curO());
@@ -3652,6 +3793,11 @@ var Engine = (function () {
       case 'ftype': keepForm(); setKind(SUBKIND[t.dataset.v] || F.kind, t.dataset.v); formDraw(); break;
       case 'fcolour': keepForm(); F.hex = t.dataset.hex; F.colour = t.dataset.name; formDraw(); break;
       case 'rail': railPick(t.dataset.s, t.dataset.id); break;
+      case 'slot': slotOpen(t.dataset.k); break;
+      case 'pkclose': pkClose(); break;
+      case 'pksub': PK.sub = t.dataset.k; pkDraw(); break;
+      case 'pkpick': pkPick(t.dataset.id); break;
+      case 'pkswap': PK.L.reverse(); setO(setLayers(Object.assign({}, curO()), PK.L)); studioUpdate(false); buzz(); pkDraw(); break;
       case 'layersw': layerSwitch(); break;
       case 'sseg': sSeg = t.dataset.k; route(); break;
       case 'trybuy': tryBuy(+t.dataset.i, t.dataset.k); break;
