@@ -574,6 +574,11 @@ details.more>*:last-child{margin-bottom:14px}
 .sapix button.on{outline:2.5px solid var(--ink);outline-offset:1px}
 .sapix img{width:100%;height:100%;object-fit:cover}
 .note svg{display:inline;vertical-align:-1px}
+.daychips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.daychips button{position:relative;border:1.5px solid var(--line);background:var(--cream);border-radius:99px;padding:9px 14px;font-size:15px;font-weight:600}
+.daychips button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.daychips i{position:absolute;top:4px;right:6px;width:6px;height:6px;border-radius:50%;background:#6B8F5E}
+.fld input[type=date]{-webkit-appearance:none;appearance:none}
 
 </style>
 </head>
@@ -995,7 +1000,7 @@ var Engine = (function () {
   var geomMem = {}, imgMem = {}, outMem = {};
   /* finished flat-lays are kept on the phone, so swiping never waits twice */
   var FV = 1; try { FV = +(localStorage.getItem('turnout-flatv') || 1); } catch (e) {}
-  var EV = 'e3';   // bump when the drawing changes, so old saved flat-lays aren't reused
+  var EV = 'e4';   // bump when the drawing changes, so old saved flat-lays aren't reused
   function ckey(k) { return '/flat/' + EV + '.' + FV + '/' + encodeURIComponent(k); }
   function cacheGet(k) {
     try { if (!window.caches) return Promise.resolve(null); } catch (x) { return Promise.resolve(null); }
@@ -1043,7 +1048,7 @@ var Engine = (function () {
       var wy = Math.round(miny + (maxy - miny) * 0.08), mid = Math.round((minx + maxx) / 2), t = A(mid, wy) ? run(wy) : [minx, maxx];
       g.cx = (t[0] + t[1]) / 2 / sc; g.len = g.bh; g.top = g.by;
     }
-    else if (kind === 'shoes' || /-open$/.test(kind)) { g.cx = (minx + maxx) / 2 / sc; g.len = g.bh; g.top = g.by; }
+    else if (kind === 'shoes' || kind === 'accessory' || /-open$/.test(kind)) { g.cx = (minx + maxx) / 2 / sc; g.len = g.bh; g.top = g.by; }
     else { var hem = (kind === 'coat' || kind === 'overshirt' ? maxy : hi); var r2 = run(Math.round(hem - (maxy - miny) * 0.04)); g.cx = (r2[0] + r2[1]) / 2 / sc; g.top = g.by; g.len = (hem - miny) / sc; }
     return g;
   }
@@ -1077,7 +1082,7 @@ var Engine = (function () {
   /* Draw a whole outfit. h is the CSS height it'll be shown at. */
   function render(outfit, W, h, opts) {
     opts = opts || {};
-    var ids = ['coat', 'over', 'bottom', 'shoes', 'shirt', 'top'].map(function (s) { return outfit[s]; });
+    var ids = ['coat', 'over', 'bottom', 'shoes', 'shirt', 'top', 'hat'].map(function (s) { return outfit[s] || ''; });
     var k = ids.join('|') + '@' + h + (opts.overlap || '') + '~' + (opts.dotted || []).join(',') + '^' + (opts.coat || 'beside');
     if (outMem[k]) return outMem[k];
     outOrder.push(k);
@@ -1094,7 +1099,7 @@ var Engine = (function () {
   }
   var QUEUE = Promise.resolve(), outOrder = [], OUT_KEEP = 80;
   function draw0(outfit, W, h, opts, k) {
-    var parts = { top: W[outfit.top], shirt: W[outfit.shirt], over: W[outfit.over], bottom: W[outfit.bottom], coat: W[outfit.coat], shoes: W[outfit.shoes] };
+    var parts = { top: W[outfit.top], shirt: W[outfit.shirt], over: W[outfit.over], bottom: W[outfit.bottom], coat: W[outfit.coat], shoes: W[outfit.shoes], hat: W[outfit.hat] };
     var dotted = opts.dotted || [];
     var keys = Object.keys(parts).filter(function (s) { return parts[s]; });
     // a photo that won't load never blanks the whole look: an open shot falls back to the closed one, and a missing piece is left out
@@ -1111,15 +1116,16 @@ var Engine = (function () {
         (parts.coat && opts.coat === 'beside' && opts.coatAlways ? 'beside' : 'worn'), sideCoat = null;
       if (coatMode !== 'worn') { sideCoat = { it: parts.coat, g: G.coat }; delete parts.coat; keys = keys.filter(function (s) { return s !== 'coat'; }); }
       var upper = parts.top || parts.shirt, upperG = G.top || G.shirt, upperKind = parts.top ? 'knit' : 'shirt';
-      var lenOf = function (it) { return +it.length || REAL[it.kind] || 74; };
+      var lenOf = function (it) { var L = +it.length || REAL[it.kind] || 74; if (it.kind === 'knit' && (it.sub === 'hoodie' || it.neck === 'hood')) L += 24; return L; };   // a hoodie's length is its body: the hood adds to the photo's height
       var topLen = lenOf(upper), botLen = lenOf(parts.bottom), ov = opts.overlap || OVERLAP;
       var shoeCm = parts.shoes ? 10 : 0;
       var coatLen = Math.max(parts.coat ? lenOf(parts.coat) : 0, parts.over ? lenOf(parts.over) : 0);
       var legCm = (parts.bottom.sub === 'shorts' || botLen < 70) ? botLen + 14 : botLen;   // with shorts, the shoes sit a little below, like a styled flat-lay, not tucked under the hem
-      var totalCm = Math.max(topLen + legCm - ov + shoeCm, coatLen) + 6;
+      var hatCm = parts.hat ? 26 : 0;
+      var totalCm = Math.max(topLen + legCm - ov + shoeCm, coatLen) + 6 + hatCm;
       var DPR = 2, PX = (h * DPR) / totalCm;            // pixels per cm
       var SCX = {};
-      var scaleOf = function (s) { return SCX[s] || (s === 'shoes' ? (lenOf(parts.shoes) * PX) : (lenOf(parts[s]) * PX)) / G[s].g.len; };
+      var scaleOf = function (s) { if (s === 'hat') return 24 * PX / G.hat.g.bw; return SCX[s] || (s === 'shoes' ? (lenOf(parts.shoes) * PX) : (lenOf(parts[s]) * PX)) / G[s].g.len; };   // a beanie is about 24 cm across
       // layers keep their real size, so the same cardigan is the same length whatever is under it;
       // anything underneath that would stick out is trimmed to the layer's outline instead
       var widest = 0; keys.forEach(function (s) { widest = Math.max(widest, G[s].g.bw * scaleOf(s) * (s === 'over' || s === 'coat' ? 1.2 : 1)); });   // layers can grow a little to reach the trousers
@@ -1128,7 +1134,10 @@ var Engine = (function () {
       var cw = Math.ceil(widest + 24 * DPR + extra), ch = Math.ceil(h * DPR);
       var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
       var x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
-      var cx = (cw - extra) / 2, top0 = 3 * PX;                      // shoulders sit 3 cm from the top
+      var cx = (cw - extra) / 2, top0 = (3 + hatCm) * PX;            // shoulders sit 3 cm from the top (lower if there's a hat above)
+      if (parts.hat) { var hg = G.hat.g, hsc = scaleOf('hat'), him = G.hat.im;   // the hat sits just above the neckline, like a flat-lay
+        x.save(); x.shadowColor = 'rgba(40,32,24,.24)'; x.shadowBlur = 12 * DPR; x.shadowOffsetY = 4 * DPR;
+        x.drawImage(him, cx - hg.cx * hsc, top0 - 3 * PX - hg.len * hsc - hg.top * hsc, him.naturalWidth * hsc, him.naturalHeight * hsc); x.restore(); }
       if (coatMode === 'beside') {                                   // laid behind, to the right, like a styled flat-lay
         var sg0 = sideCoat.g.g, sim = sideCoat.g.im, scx = cx + widest * 0.5 + sideW * 0.25;
         x.save(); x.shadowColor = 'rgba(40,32,24,.24)'; x.shadowBlur = 14 * DPR; x.shadowOffsetY = 5 * DPR;
@@ -1620,7 +1629,7 @@ var Engine = (function () {
     return S.events.map(evInfo).filter(function (e) { return e.date >= fromDate && e.date <= end && (e.kind === 'party' || e.kind === 'out' || (e.kind === 'trip')); })
       .sort(function (a, b) { return (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')); });
   }
-  function outfitOf(o) { var r = {}; ['top', 'shirt', 'over', 'bottom', 'coat', 'shoes'].forEach(function (k) { if (o && o[k] && W[o[k]]) r[k] = o[k]; }); return r; }
+  function outfitOf(o) { var r = {}; ['top', 'shirt', 'over', 'bottom', 'coat', 'shoes', 'hat'].forEach(function (k) { if (o && o[k] && W[o[k]]) r[k] = o[k]; }); return r; }
   function base() { return { wear: S.wear, ratings: S.ratings, notes: S.notes }; }
   function ctxFor(date, occasion, crowd, evening) { return { date: date, occasion: occasion, temp: tempFor(date, evening), crowd: crowd, wear: S.wear, ratings: S.ratings, notes: S.notes }; }
   function weekPlan(from, n) { var days = []; for (var i = 0; i < n; i++) days.push(dayInfo(addDays(from, i))); return Brain.planDays(ITEMS, days, base()); }
@@ -1810,14 +1819,14 @@ var Engine = (function () {
   /* ---- Wardrobe: your pieces · Shop · Balance ---- */
   var KINDS = [['all', 'All'], ['knit', 'Knitwear'], ['tee', 'Tees'], ['shirt', 'Shirts'], ['overshirt', 'Overshirts'], ['coat', 'Jackets & coats'], ['trousers', 'Trousers'], ['shoes', 'Shoes']];
   var KNAME = { knit: 'knitwear', tee: 'T-shirts', shirt: 'shirts', overshirt: 'overshirts', coat: 'jackets and coats', trousers: 'trousers', shoes: 'shoes' };
-  var SUBS = { knit: [['jumper', 'Jumper'], ['sweatshirt', 'Sweatshirt'], ['hoodie', 'Hoodie'], ['quarterzip', 'Quarter zip']], tee: [['tee', 'T-shirt'], ['henley', 'Henley'], ['football', 'Football shirt'], ['polo', 'Polo']],
+  var SUBS = { accessory: [['beanie', 'Beanie']], knit: [['jumper', 'Jumper'], ['sweatshirt', 'Sweatshirt'], ['hoodie', 'Hoodie'], ['quarterzip', 'Quarter zip']], tee: [['tee', 'T-shirt'], ['henley', 'Henley'], ['football', 'Football shirt'], ['polo', 'Polo']],
     shirt: [['shirt', 'Shirt']], overshirt: [['overshirt', 'Overshirt'], ['shacket', 'Shacket'], ['cardigan', 'Cardigan']], coat: [['jacket', 'Jacket'], ['coat', 'Coat']],
     trousers: [['trousers', 'Trousers'], ['chinos', 'Chinos'], ['jeans', 'Jeans'], ['joggers', 'Joggers'], ['shorts', 'Shorts']], shoes: [['shoes', 'Shoes'], ['trainers', 'Trainers'], ['boots', 'Boots']] };
-  var SUBDEF = { jumper: [3, 4], sweatshirt: [2, 3], hoodie: [1, 3], quarterzip: [3, 3], tee: [2, 1], football: [1, 1], polo: [3, 1], shirt: [4, 1], overshirt: [3, 3], shacket: [2, 4], jacket: [3, 3], coat: [4, 5], trousers: [3, 2], chinos: [3, 2], jeans: [2, 2], joggers: [1, 3], shorts: [2, 1], henley: [3, 2], cardigan: [3, 3], shoes: [4, 2], trainers: [2, 2], boots: [3, 3] };
+  var SUBDEF = { beanie: [1, 4], jumper: [3, 4], sweatshirt: [2, 3], hoodie: [1, 3], quarterzip: [3, 3], tee: [2, 1], football: [1, 1], polo: [3, 1], shirt: [4, 1], overshirt: [3, 3], shacket: [2, 4], jacket: [3, 3], coat: [4, 5], trousers: [3, 2], chinos: [3, 2], jeans: [2, 2], joggers: [1, 3], shorts: [2, 1], henley: [3, 2], cardigan: [3, 3], shoes: [4, 2], trainers: [2, 2], boots: [3, 3] };
   var wSeg = 'pieces', SHOP = null;
   function owned() { return ITEMS.filter(function (i) { return !i.maybe; }); }
   /* wardrobe filters: football shirts and shorts get their own chips, so Tees is only T-shirts and Trousers only long legs */
-  var WKINDS = [['all', 'All'], ['knit', 'Knitwear'], ['tee', 'T-shirts'], ['football', 'Football shirts'], ['shirt', 'Shirts'], ['overshirt', 'Overshirts'], ['coat', 'Jackets & coats'], ['trousers', 'Trousers'], ['shorts', 'Shorts'], ['shoes', 'Shoes']];
+  var WKINDS = [['all', 'All'], ['knit', 'Knitwear'], ['tee', 'T-shirts'], ['football', 'Football shirts'], ['shirt', 'Shirts'], ['overshirt', 'Overshirts'], ['coat', 'Jackets & coats'], ['trousers', 'Trousers'], ['shorts', 'Shorts'], ['shoes', 'Shoes'], ['accessory', 'Hats']];
   function inFilt(i, k) {
     if (k === 'all') return true;
     var s = subOf(i);
@@ -1984,6 +1993,28 @@ var Engine = (function () {
       '<div class="acts">' + (it.link ? '<a class="btn sec" href="' + esc(it.link) + '" target="_blank" rel="noopener">' + ic('link', 18) + 'Open in the shop</a>' : '') + '<button class="btn sec" data-act="notforme" data-id="' + id + '">Not for me</button></div>');
   }
   /* ---- wish list ---- */
+
+  /* ---- logging a day you missed ---- */
+  var LOGDATE = null;
+  function logged(date) { return S.wear.some(function (w) { return w.date === date && !w.event; }); }
+  function missedLink() {   // a quiet nudge on Today when yesterday has nothing logged
+    var y = addDays(todayIso(), -1);
+    if (!S.wear.length || logged(y)) return '';
+    return '<p class="note" style="text-align:center;margin-top:14px"><button class="ul" data-act="logday" data-d="' + y + '">Didn’t log yesterday? Add it</button></p>';
+  }
+  function dayKind(date) { var work = S.settings.workdays.indexOf(dObj(date).getDay()) >= 0; return (work && kindOf('work')) || kindOf('lounge') || kinds()[0]; }
+  function logDaySheet(date) {
+    LOGDATE = date || addDays(todayIso(), -1);
+    var days = []; for (var i = 0; i < 7; i++) days.push(addDays(todayIso(), -i));
+    var lbl = function (d, i) { return i === 0 ? 'Today' : i === 1 ? 'Yesterday' : dayName(d).slice(0, 3) + ' ' + dObj(d).getDate(); };
+    openSheet('<div class="sh-h"><span class="lab">Log an outfit</span><button class="iconbtn" data-act="close" aria-label="Close">' + ic('close', 20) + '</button></div>' +
+      '<h2 class="mono">Which day?</h2>' +
+      '<div class="daychips">' + days.map(function (d, i) { return '<button data-act="logpick" data-d="' + d + '" class="' + (d === LOGDATE ? 'on' : '') + '">' + lbl(d, i) + (logged(d) ? '<i title="Already logged"></i>' : '') + '</button>'; }).join('') + '</div>' +
+      '<label class="fld"><span>Or an earlier date</span><input type="date" id="logdate" max="' + todayIso() + '" value="' + LOGDATE + '"></label>' +
+      (logged(LOGDATE) ? '<p class="note">Something’s already logged for this day. Logging again replaces it.</p>' : '') +
+      '<div class="acts"><button class="btn pri wide" data-act="loglooks">' + ic('worn', 18) + 'Pick from your looks</button><button class="btn sec wide" data-act="logpieces">Pick the pieces</button></div>');
+    var di = $('#logdate'); if (di) di.addEventListener('change', function () { if (di.value && di.value <= todayIso()) logDaySheet(di.value); });
+  }
   /* ============ v2: the Turnout server — the evening nudge, and adding from a shop ============ */
   var SRV0 = 'https://turnout.jaydenjesshouse.workers.dev';   // Jayden's own Turnout server
   function srvClean(v) { v = String(v || '').trim(); if (!v) return ''; if (!/^https?:\/\//.test(v)) v = 'https://' + v; try { return new URL(v).origin; } catch (e) { return ''; } }   // just the address: drops /key or anything pasted after it
@@ -2037,6 +2068,7 @@ var Engine = (function () {
   function pushOff() { var st = pushSt(); st.on = false; pushSave(st); srvPost('/set', { id: st.id, on: false }).catch(function () {}); toast('Evening nudge off'); settings(); }
   function pushTest() { var st = pushSt(); toast('Sending…'); srvPost('/test', { id: st.id }).then(function (r) { toast(r && r.ok ? 'Sent. It should arrive in a few seconds.' : 'Didn’t send' + (r && r.why ? ': ' + r.why : '') + (r && r.status ? ' (' + r.status + ')' : '')); }).catch(function (e) { toast(e.message || 'Couldn’t reach the server'); }); }
   function nudgeHtml() {
+    setTimeout(pushStatus, 150);
     var st = pushSt(), on = st.on && st.id, tm = st.time || '18:30', times = [];
     for (var h = 16; h <= 22; h++) ['00', '30'].forEach(function (m) { times.push((h < 10 ? '0' : '') + h + ':' + m); });
     return '<div class="sgrp"><span class="lab">Evening nudge</span>' +
@@ -2044,7 +2076,27 @@ var Engine = (function () {
       '<label for="ptime">Time</label><select id="ptime">' + times.map(function (t) { return '<option' + (t === tm ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select>' +
       '<label for="psrv">Turnout server address</label><input type="url" id="psrv" inputmode="url" value="' + esc(srv()) + '" placeholder="https://turnout.yourname.workers.dev">' +
       '<div class="acts">' + (on ? '<button type="button" class="btn sec" data-act="pushtest">Send a test</button><button type="button" class="btn sec" data-act="pushoff">Turn off</button>' : '<button type="button" class="btn pri wide" data-act="pushon">' + ic('bell', 18) + 'Turn on</button>') + '</div>' +
-      '<p class="note">The server also reads shop links for Add from a shop. Open Turnout from its home screen icon to turn this on.</p></div>';
+      '<div id="pstat"></div><p class="note">The server also reads shop links for Add from a shop. Open Turnout from its home screen icon to turn this on.</p></div>';
+  }
+  function pushStatus() {   // what the server knows, so a missing notification can be explained
+    var el = $('#pstat'), st = pushSt(); if (!el || !st.id) return;
+    var perm = 'Notification' in window ? Notification.permission : 'unsupported';
+    if (perm === 'denied') { el.innerHTML = '<p class="note" style="color:#A0522D">Notifications are blocked for Turnout. Turn them on in iPhone Settings › Notifications › Turnout, then tap Turn on again.</p>'; return; }
+    srvPost('/status', { id: st.id }).then(function (r) {
+      if (!$('#pstat')) return; var t;
+      if (!r || !r.hasSub) t = '<span style="color:#A0522D">The server doesn’t have this phone yet. Tap Turn off, then Turn on.</span>';
+      else if (r.logged === todayIso()) t = 'You’ve logged today, so no nudge tonight.';
+      else if (r.sent === todayIso()) t = 'Tonight’s nudge was sent' + (r.lastStatus && (r.lastStatus < 200 || r.lastStatus > 299) ? ', but Apple refused it (' + r.lastStatus + '). Tap Turn off, then Turn on.' : '.');
+      else t = 'Next nudge: today at ' + (r.time || '18:30') + (r.sent ? ' · last sent ' + dayName(r.sent) + (r.lastStatus && (r.lastStatus < 200 || r.lastStatus > 299) ? ' (refused, ' + r.lastStatus + ')' : '') : ' · none sent yet') + '.';
+      $('#pstat').innerHTML = '<p class="note" style="color:var(--ink)">' + t + '</p>';
+    }).catch(function () { var e2 = $('#pstat'); if (e2) e2.innerHTML = '<p class="note" style="color:#A0522D">Couldn’t reach your Turnout server.</p>'; });
+  }
+  function pushCheck() {   // on open: make sure the phone still has its subscription, and the server has it too
+    var st = pushSt(); if (!st.on || !st.id || !canPush()) return;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) { st.on = false; pushSave(st); return; }
+      srvPost('/sub', { id: st.id, sub: sub.toJSON(), time: st.time || '18:30', tz: (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Europe/London' }).catch(function () {});
+    }).catch(function () {});
   }
   function checkNudge() {
     if (!/[?&]nudge/.test(location.search)) return;
@@ -2291,8 +2343,8 @@ var Engine = (function () {
 
   /* ---- Looks ---- */
   /* ============ Style with Claude: share the wardrobe, paste the reply back ============ */
-  var PFX = { knit: 'K', tee: 'T', shirt: 'S', overshirt: 'O', coat: 'C', trousers: 'B', shoes: 'F' };
-  var KORDER = ['knit', 'tee', 'shirt', 'overshirt', 'coat', 'trousers', 'shoes'];
+  var PFX = { knit: 'K', tee: 'T', shirt: 'S', overshirt: 'O', coat: 'C', trousers: 'B', shoes: 'F', accessory: 'A' };
+  var KORDER = ['knit', 'tee', 'shirt', 'overshirt', 'coat', 'trousers', 'shoes', 'accessory'];
   var SECT = { knit: 'Knitwear', tee: 'Tees', shirt: 'Shirts', overshirt: 'Overshirts and shackets', coat: 'Jackets and coats', trousers: 'Trousers', shoes: 'Shoes' };
   function makeCodes() {
     var map = {}, back = {}, n = {};
@@ -2445,7 +2497,7 @@ var Engine = (function () {
     var off = t.indexOf('{', i) + end + 1;
     try { return { obj: JSON.parse(s.slice(0, end + 1)), end: off }; } catch (e) { return { obj: {}, end: off }; }
   }
-  var SUBKIND = { jumper: 'knit', sweatshirt: 'knit', hoodie: 'knit', quarterzip: 'knit', tee: 'tee', football: 'tee', polo: 'tee', shirt: 'shirt', overshirt: 'overshirt', shacket: 'overshirt', jacket: 'coat', coat: 'coat', trousers: 'trousers', chinos: 'trousers', jeans: 'trousers', joggers: 'trousers', shorts: 'trousers', henley: 'tee', cardigan: 'overshirt', shoes: 'shoes', trainers: 'shoes', boots: 'shoes' };
+  var SUBKIND = { jumper: 'knit', sweatshirt: 'knit', hoodie: 'knit', quarterzip: 'knit', tee: 'tee', football: 'tee', polo: 'tee', shirt: 'shirt', overshirt: 'overshirt', shacket: 'overshirt', jacket: 'coat', coat: 'coat', trousers: 'trousers', chinos: 'trousers', jeans: 'trousers', joggers: 'trousers', shorts: 'trousers', henley: 'tee', cardigan: 'overshirt', shoes: 'shoes', trainers: 'shoes', boots: 'shoes', beanie: 'accessory' };
   var SLOTS6 = ['top', 'shirt', 'over', 'bottom', 'coat', 'shoes'];
   function resolveReply(j) {
     var back = (S.codes && S.codes.back) || makeCodes().back, bad = [];
@@ -2565,7 +2617,14 @@ var Engine = (function () {
     if (out.length < 4) {
       Brain.generate(ITEMS, ctx).forEach(function (g) { if (out.length >= 8) return; var key2 = Brain.key(g.outfit); if (seen[key2]) return; seen[key2] = 1; out.push({ outfit: g.outfit, app: true, score: g.score, note: (g.reasons[0] && (g.reasons[0].t || g.reasons[0])) || '' }); });
     }
-    return out.slice(0, 15);
+    out = out.slice(0, 15);
+    var hats = ITEMS.filter(function (i) { return i.kind === 'accessory' && Brain.usable(i); });   // a beanie on cold, casual days
+    if (hats.length && ctx.temp != null && ctx.temp <= 9 && ['work', 'party'].indexOf(k.occ) < 0 && ['date', 'xmas', 'drinks'].indexOf(k.id) < 0) out.forEach(function (d) {
+      if (d.outfit.hat) return; var top = W[d.outfit.over] || W[d.outfit.top] || W[d.outfit.shirt]; if (!top) return;
+      var h2 = hats.slice().sort(function (a, b) { return Brain.harmony(b, top) - Brain.harmony(a, top); })[0];
+      if (Brain.harmony(h2, top) >= 0.5) d.outfit = Object.assign({}, d.outfit, { hat: h2.id });
+    });
+    return out;
   }
   function defaultKind(date) {
     var h = new Date().getHours(), ev = eventsOn(date).filter(function (e) { return e.kind === 'party' || e.kind === 'out'; })[0];
@@ -2598,7 +2657,7 @@ var Engine = (function () {
       '<div class="deck" id="deck">' + deck.map(card).join('') + '</div>' +
       '<div class="dots2" id="dots">' + deck.map(function (x, i) { return '<i class="' + (i === T.idx ? 'on' : '') + '"></i>'; }).join('') + '<span>' + (deck.length > 1 ? 'swipe for more' : '') + '</span></div>' +
       '<div class="acts"><button class="btn pri wide" data-act="wear2" id="wearBtn"></button></div>' +
-      '<div class="acts" style="margin-top:8px"><button class="btn sec" data-act="swap2">' + ic('swap', 18) + 'Swap a piece</button><button class="btn sec" data-act="morekind">' + ic('claude', 18) + 'More looks</button></div>';
+      '<div class="acts" style="margin-top:8px"><button class="btn sec" data-act="swap2">' + ic('swap', 18) + 'Swap a piece</button><button class="btn sec" data-act="morekind">' + ic('claude', 18) + 'More looks</button></div>' + missedLink();
     v.innerHTML = '<section class="scr" id="todayScr" style="background:var(--paper)">' +
       '<div class="bar">' + word() + '<span style="display:flex;gap:8px;align-items:center">' + (wx ? '<span class="chip">' + ic(wx.icon, 16) + esc(wx.text) + '</span>' : '') + '<button class="iconbtn" data-act="settings" aria-label="Settings">' + ic('gear', 20) + '</button></span></div>' +
       eveningCard(date, worn) +
@@ -2704,9 +2763,12 @@ var Engine = (function () {
       else el.innerHTML = '<b>Your Apps Script is ' + esc((r && r.v) || 'an older version') + '.</b> Paste the new Code.gs and deploy a new version.';
     });
   }
-  var VERSION = '2.1.1';
+  var VERSION = '2.2';
   var WHATS_NEW = [
     ['Your full wardrobe', '84 pieces sorted and cut out in one go: jackets, overshirts, quarter zips, hoodies, tees, football shirts, shirts, shorts, joggers and trainers.'],
+    ['Log a missed day', 'Tap + in Log and pick the day: yesterday, the day before or any date. Today also reminds you if yesterday’s missing.'],
+    ['Beanies', 'Hats now have their own type. On cold, casual days Turnout adds your beanie to the look.'],
+    ['Hoodies to scale', 'Hoodies were drawn too small because the hood counted towards their length. Fixed.'],
     ['Name your clothes', 'Adding a piece now asks for its name up front, and Add lots at once has a name box under each one, so your jeans aren’t all just “Jeans”.'],
     ['Links open a page', 'Paste a shop link and Turnout opens a page for it: pick the best photo from the shop, snap your own, or just save the link to your wish list.'],
     ['Evening nudge', 'Turn it on in Settings: if you haven’t logged what you wore, Turnout asks “Was it this today?” and one tap logs it.'],
@@ -2878,7 +2940,7 @@ var Engine = (function () {
 
   /* ---- add or edit a piece ---- */
   var F = null;
-  var NAMES = { jumper: 'Crew-neck jumper', sweatshirt: 'Sweatshirt', hoodie: 'Hoodie', quarterzip: 'Quarter zip', tee: 'T-shirt', football: 'Football shirt', polo: 'Polo shirt', shirt: 'Shirt', overshirt: 'Overshirt', shacket: 'Shacket', jacket: 'Jacket', coat: 'Coat', trousers: 'Trousers', chinos: 'Chinos', jeans: 'Jeans', joggers: 'Joggers', shorts: 'Shorts', henley: 'Henley', cardigan: 'Cardigan', shoes: 'Shoes', trainers: 'Trainers', boots: 'Boots' };
+  var NAMES = { beanie: 'Beanie', jumper: 'Crew-neck jumper', sweatshirt: 'Sweatshirt', hoodie: 'Hoodie', quarterzip: 'Quarter zip', tee: 'T-shirt', football: 'Football shirt', polo: 'Polo shirt', shirt: 'Shirt', overshirt: 'Overshirt', shacket: 'Shacket', jacket: 'Jacket', coat: 'Coat', trousers: 'Trousers', chinos: 'Chinos', jeans: 'Jeans', joggers: 'Joggers', shorts: 'Shorts', henley: 'Henley', cardigan: 'Cardigan', shoes: 'Shoes', trainers: 'Trainers', boots: 'Boots' };
   var COLOURS = [['Navy', '#1E2638'], ['Black', '#18181A'], ['Charcoal', '#2E3033'], ['Grey', '#8A8B8C'], ['Light grey', '#C4C5C6'], ['White', '#F2F1EC'], ['Cream', '#E8E0CF'], ['Oatmeal', '#D6CBB6'], ['Stone', '#CFC6B8'], ['Camel', '#B88A5A'], ['Tan', '#A47450'], ['Brown', '#6B5546'], ['Dark brown', '#3A2E27'], ['Olive', '#4E5438'], ['Sage', '#8E9C80'], ['Forest green', '#24392C'], ['Oxblood', '#5A1A22'], ['Burgundy', '#6E1E2B'], ['Rust', '#9A4B2C'], ['Mustard', '#C79A3A'], ['Denim blue', '#4A6288'], ['Light wash', '#9DB2C9'], ['Indigo', '#25314A'], ['Sky blue', '#9CB8D9'], ['Pink', '#D9A6A6'], ['Lilac', '#C7B6D6'], ['Khaki', '#8F8A62'], ['Bottle green', '#1F4A3A'], ['Red', '#B8322F'], ['Orange', '#D8742E'], ['Yellow', '#E3C64E'], ['Royal blue', '#2F4FA0'], ['Light blue', '#BFD0E6']];
   function hsv3(c) { var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
   function nearestColour(hex) {   // by hue first for coloured pieces, by lightness for greys, so a dark navy or oxblood isn't called black
@@ -2900,7 +2962,7 @@ var Engine = (function () {
     F.kind = k; F.sub = sub || SUBS[k][0][0];
     if (F.isNew) {
       var d = SUBDEF[F.sub] || [3, 3]; F.smart = d[0]; F.warmth = d[1];
-      F.length = F.sub === 'shorts' ? 52 : k === 'knit' ? S.settings.knit : k === 'trousers' ? S.settings.trousers : Engine.REAL[k];
+      F.length = k === 'accessory' ? 22 : F.sub === 'shorts' ? 52 : k === 'knit' ? S.settings.knit : k === 'trousers' ? S.settings.trousers : Engine.REAL[k];
       F.neck = F.sub === 'hoodie' ? 'hood' : F.sub === 'quarterzip' ? 'zip' : k === 'shirt' || F.sub === 'polo' ? 'collar' : k === 'knit' ? 'crew' : '';
       F.texture = F.sub === 'jeans' ? 'denim' : F.sub === 'joggers' ? 'jersey' : k === 'trousers' ? 'twill' : '';
     }
@@ -3074,7 +3136,8 @@ var Engine = (function () {
     ['Tops', [['jumper', 'Jumper'], ['sweatshirt', 'Sweatshirt'], ['hoodie', 'Hoodie'], ['quarterzip', 'Quarter zip'], ['tee', 'T-shirt'], ['polo', 'Polo'], ['henley', 'Henley'], ['football', 'Football shirt'], ['shirt', 'Shirt']]],
     ['Layers', [['cardigan', 'Cardigan'], ['overshirt', 'Overshirt'], ['shacket', 'Shacket'], ['jacket', 'Jacket'], ['coat', 'Coat']]],
     ['Bottoms', [['chinos', 'Chinos'], ['trousers', 'Trousers'], ['jeans', 'Jeans'], ['joggers', 'Joggers'], ['shorts', 'Shorts']]],
-    ['Shoes', [['trainers', 'Trainers'], ['shoes', 'Shoes'], ['boots', 'Boots']]]
+    ['Shoes', [['trainers', 'Trainers'], ['shoes', 'Shoes'], ['boots', 'Boots']]],
+    ['Accessories', [['beanie', 'Beanie']]]
   ];
   function typeName(sub) { var n = null; TYPES.forEach(function (g) { g[1].forEach(function (t) { if (t[0] === sub) n = t[1]; }); }); return n || sub; }
 
@@ -3497,7 +3560,11 @@ var Engine = (function () {
       case 'pastego': { var pb = $('#pasteBox'); readReply(pb ? pb.value : ''); break; }
       case 'replyadd': replyAdd(); break;
       case 'ideadel': S.ideas = (S.ideas || []).filter(function (x) { return x.id !== t.dataset.id; }); save(); send('claude', { ideas: S.ideas }); SHOP = null; closeSheet(); route(); toast('Gone'); break;
-      case 'logadd': selMode = true; sel = []; tab = 'wardrobe'; logMode = true; route(); toast('Pick what you wore'); break;
+      case 'logadd': logDaySheet(addDays(todayIso(), -1)); break;
+      case 'logday': logDaySheet(t.dataset.d); break;
+      case 'logpick': logDaySheet(t.dataset.d); break;
+      case 'loglooks': { var lk3 = dayKind(LOGDATE); closeSheet(); dress({ date: LOGDATE, occasion: lk3.occ, kind: lk3.id, log: true }); break; }
+      case 'logpieces': closeSheet(); selMode = true; sel = []; tab = 'wardrobe'; logMode = true; route(); toast('Pick what you wore on ' + (LOGDATE === todayIso() ? 'today' : dayName(LOGDATE))); break;
       case 'logrow': logSheet(t.dataset.k); break;
       case 'wearagain': { var kk = t.dataset.k.split('|'), wr = S.wear.filter(function (x) { return x.date === kk[0] && (x.event || '') === kk[1]; })[0]; if (wr) { wearIt(todayIso(), outfitOf(wr), wr.occasion || 'work'); closeSheet(); tab = 'today'; toast('Logged for today'); route(); } break; }
       case 'savelog': { var k2 = t.dataset.k.split('|'), w2 = S.wear.filter(function (x) { return x.date === k2[0] && (x.event || '') === k2[1]; })[0]; if (w2) { var lk2 = { id: 'l' + Date.now().toString(36), outfit: outfitOf(w2), name: title(outfitOf(w2)), at: new Date().toISOString() }; S.looks.push(lk2); save(); send('look', lk2); toast('Saved to Looks'); } break; }
@@ -3567,7 +3634,7 @@ var Engine = (function () {
       case 'selmode': selMode = !selMode; sel = []; route(); break;
       case 'selcancel': selMode = false; sel = []; if (logMode) { logMode = false; tab = 'log'; } route(); break;
       case 'pick': { var id = t.dataset.id, i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else sel.push(id); route(); window.scrollTo(0, window.scrollY); break; }
-      case 'selgo': if (!sel.length) break; dress({ pool: sel.slice(), log: logMode }); break;
+      case 'selgo': if (!sel.length) break; dress({ pool: sel.slice(), log: logMode, date: logMode && LOGDATE ? LOGDATE : todayIso() }); break;
       case 'item': itemSheet(t.dataset.id, false); break;
       case 'own': itemSheet(t.dataset.id, true); break;
       case 'around': dress({ pin: [t.dataset.id] }); break;
@@ -3669,7 +3736,7 @@ var Engine = (function () {
       return Promise.race([RI, new Promise(function (r) { setTimeout(r, 1500); })]);
     }).then(function () {
       clearTimeout(bootTimer); booted = true;
-      route(); checkNudge();
+      route(); checkNudge(); setTimeout(pushCheck, 3000);
       RI.then(function () { if (!$('#sheet').classList.contains('open')) route(); });
       fresh.then(function (j) { if (j && j.items && JSON.stringify(j.items) !== JSON.stringify(SEED)) { SEED = j.items; buildItems(); resolveImages().then(function () { if (!$('#sheet').classList.contains('open')) route(); }); } if (j && j.items) try { localStorage.setItem('turnout-seed', JSON.stringify(j.items)); } catch (e) {} });
       getWeather().then(function () { if (!$('#sheet').classList.contains('open')) route(); });
